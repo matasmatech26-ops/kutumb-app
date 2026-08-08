@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// One User = one family account (single shared login, per product decision).
+// FamilyMember rows are just tags used to attribute transactions to a person
+// within the family (Rohan, Priya, Anita, Aarav, ...), not separate logins.
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  familyName   String   @default("My Family")
+  city         String?
+  currency     String   @default("INR")
+  createdAt    DateTime @default(now())
+
+  members     FamilyMember[]
+  accounts    Account[]
+  incomes     Income[]
+  expenses    Expense[]
+  investments Investment[]
+  loans       Loan[]
+  bills       Bill[]
+}
+
+model FamilyMember {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime @default(now())
+
+  incomes     Income[]
+  expenses    Expense[]
+  investments Investment[]
+
+  @@unique([userId, name])
+}
+
+model Account {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  type      String // Bank | Cash | UPI
+  balance   Float    @default(0)
+  createdAt DateTime @default(now())
+}
+
+model Income {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  memberId  String?
+  member    FamilyMember? @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  account   String? // free-text account/wallet name shown on the entry, e.g. "HDFC Bank"
+  source    String // Salary | Business | Rent | Freelance | Other
+  amount    Float
+  date      DateTime
+  createdAt DateTime @default(now())
+}
+
+model Expense {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  memberId  String?
+  member    FamilyMember? @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  category  String
+  amount    Float
+  date      DateTime
+  note      String?
+  recurring Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Investment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  memberId  String?
+  member    FamilyMember? @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  type      String // SIP | Stocks | Fixed Deposit | PPF | Gold | Real Estate
+  name      String
+  invested  Float
+  current   Float
+  date      DateTime
+  createdAt DateTime @default(now())
+}
+
+model Loan {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  bank        String
+  emi         Float
+  dueDay      Int
+  outstanding Float
+  principal   Float
+  tenureLeft  String
+  createdAt   DateTime @default(now())
+}
+
+model Bill {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  amount    Float
+  dueDate   DateTime
+  createdAt DateTime @default(now())
+}
