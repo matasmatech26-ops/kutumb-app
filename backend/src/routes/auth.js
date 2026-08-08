@@ -6,7 +6,6 @@ const { requireAuth } = require("../middleware/auth");
 
 const router = express.Router();
 
-const DEFAULT_MEMBERS = ["Rohan", "Priya", "Anita", "Aarav"];
 const DEFAULT_ACCOUNTS = [
   { name: "Primary Bank", type: "Bank", balance: 0 },
   { name: "Cash in hand", type: "Cash", balance: 0 },
@@ -46,7 +45,6 @@ router.post("/register", async (req, res) => {
         passwordHash,
         familyName: familyName || "My Family",
         city: city || null,
-        members: { create: DEFAULT_MEMBERS.map((name) => ({ name })) },
         accounts: { create: DEFAULT_ACCOUNTS },
       },
     });

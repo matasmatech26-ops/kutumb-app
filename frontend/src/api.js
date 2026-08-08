@@ -37,6 +37,17 @@ async function request(path, { method = "GET", body, auth = true } = {}) {
   return data;
 }
 
+// Builds a "?member=...&month=..." query string, omitting "All"/"all"/falsy
+// values so callers can just pass through whatever the UI currently has
+// selected without worrying about the "no filter" case themselves.
+function buildQuery({ member, month } = {}) {
+  const params = new URLSearchParams();
+  if (member && member !== "All") params.set("member", member);
+  if (month && month !== "all") params.set("month", month);
+  const qs = params.toString();
+  return qs ? `?${qs}` : "";
+}
+
 export const api = {
   register: (payload) => request("/auth/register", { method: "POST", body: payload, auth: false }),
   login: (payload) => request("/auth/login", { method: "POST", body: payload, auth: false }),
@@ -48,26 +59,25 @@ export const api = {
 
   accounts: () => request("/accounts"),
 
-  incomes: () => request("/income"),
+  incomes: (filters) => request(`/income${buildQuery(filters)}`),
   addIncome: (payload) => request("/income", { method: "POST", body: payload }),
   deleteIncome: (id) => request(`/income/${id}`, { method: "DELETE" }),
 
-  expenses: () => request("/expenses"),
+  expenses: (filters) => request(`/expenses${buildQuery(filters)}`),
   addExpense: (payload) => request("/expenses", { method: "POST", body: payload }),
   deleteExpense: (id) => request(`/expenses/${id}`, { method: "DELETE" }),
 
-  investments: () => request("/investments"),
+  investments: (filters) => request(`/investments${buildQuery(filters)}`),
   addInvestment: (payload) => request("/investments", { method: "POST", body: payload }),
   deleteInvestment: (id) => request(`/investments/${id}`, { method: "DELETE" }),
 
   loans: () => request("/loans"),
   bills: () => request("/bills"),
 
-  summary: (member) => request(`/dashboard/summary${member && member !== "All" ? `?member=${encodeURIComponent(member)}` : ""}`),
+  summary: (filters) => request(`/dashboard/summary${buildQuery(filters)}`),
 
-  async exportCsv(member) {
-    const qs = member && member !== "All" ? `?member=${encodeURIComponent(member)}` : "";
-    const res = await fetch(`${BASE_URL}/export/csv${qs}`, {
+  async exportCsv(filters) {
+    const res = await fetch(`${BASE_URL}/export/csv${buildQuery(filters)}`, {
       headers: { Authorization: `Bearer ${getToken()}` },
     });
     if (!res.ok) throw new Error("Failed to export CSV");

@@ -2,6 +2,7 @@ const express = require("express");
 const prisma = require("../db");
 const { requireAuth } = require("../middleware/auth");
 const { resolveMemberId } = require("../utils/resolveMember");
+const { getMonthRange } = require("../utils/monthRange");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -24,8 +25,13 @@ function serialize(expense, memberName) {
 }
 
 router.get("/", async (req, res) => {
+  const { member, month } = req.query;
+  const memberFilter = member && member !== "All" ? { member: { name: member } } : {};
+  const range = getMonthRange(month);
+  const dateFilter = range ? { date: { gte: range.start, lt: range.end } } : {};
+
   const rows = await prisma.expense.findMany({
-    where: { userId: req.userId },
+    where: { userId: req.userId, ...memberFilter, ...dateFilter },
     include: { member: true },
     orderBy: { date: "desc" },
   });

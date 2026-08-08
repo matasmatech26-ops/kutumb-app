@@ -9,20 +9,21 @@ import {
 import { Card, SectionTitle, SavingsDial, Row, QuickStat } from "../components/ui.jsx";
 import { CAT_META, INCOME_META, fmt } from "../theme.js";
 
-export default function HomeScreen({ c, data, setTab }) {
+export default function HomeScreen({ c, data, setTab, periodLabel }) {
   const s = data.summary || {
     totalIncome: 0, totalExpense: 0, netSavings: 0, savingsRate: 0,
     totalEMI: 0, totalCurrent: 0, pieData: [], trend: [], recent: [],
   };
 
   const pieData = s.pieData.map((d) => ({ ...d, color: CAT_META[d.name]?.color || "#999" }));
-  const monthLabel = new Date().toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  // The greeting always reflects right now; the period label above it
+  // reflects whatever month (or "all time") the header selector is showing.
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
   return (
     <div>
-      <p className="text-xs font-medium mt-1" style={{ color: c.inkMuted }}>{monthLabel}</p>
+      <p className="text-xs font-medium mt-1" style={{ color: c.inkMuted }}>{periodLabel}</p>
       <h2 className="text-xl font-extrabold mb-4" style={{ color: c.ink, fontFamily: "Poppins, sans-serif" }}>
         {greeting} 👋
       </h2>

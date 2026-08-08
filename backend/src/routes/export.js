@@ -1,6 +1,7 @@
 const express = require("express");
 const prisma = require("../db");
 const { requireAuth } = require("../middleware/auth");
+const { getMonthRange } = require("../utils/monthRange");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -10,13 +11,15 @@ function csvEscape(value) {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-// GET /export/csv?member=Priya
+// GET /export/csv?member=Priya&month=2026-08
 router.get("/csv", async (req, res) => {
-  const { member } = req.query;
+  const { member, month } = req.query;
   const memberFilter = member && member !== "All" ? { member: { name: member } } : {};
+  const range = getMonthRange(month);
+  const dateFilter = range ? { date: { gte: range.start, lt: range.end } } : {};
 
   const expenses = await prisma.expense.findMany({
-    where: { userId: req.userId, ...memberFilter },
+    where: { userId: req.userId, ...memberFilter, ...dateFilter },
     include: { member: true },
     orderBy: { date: "desc" },
   });

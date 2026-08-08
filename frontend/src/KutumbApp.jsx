@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Home, Wallet, Receipt, TrendingUp, User, Plus, Moon, Sun, ChevronDown,
-  Bell, IndianRupee, Sparkles, LogOut,
+  ChevronLeft, ChevronRight, Bell, IndianRupee, Sparkles, LogOut,
 } from "lucide-react";
 import { palette } from "./theme.js";
 import { NavBtn } from "./components/ui.jsx";
@@ -25,7 +25,22 @@ export default function KutumbApp() {
   const [expenseCatFilter, setExpenseCatFilter] = useState("All");
   const [toast, setToast] = useState(null);
 
-  const data = useFinanceData(member);
+  // Month being viewed: 0 = current month, -1 = last month, etc. `allTime`
+  // overrides this to show totals across every month ever logged.
+  const [monthOffset, setMonthOffset] = useState(0);
+  const [allTime, setAllTime] = useState(false);
+
+  const viewedDate = useMemo(() => {
+    const d = new Date();
+    d.setDate(1); // pin to the 1st before shifting months, so we don't skip/roll over
+    d.setMonth(d.getMonth() + monthOffset);
+    return d;
+  }, [monthOffset]);
+  const monthKey = `${viewedDate.getFullYear()}-${String(viewedDate.getMonth() + 1).padStart(2, "0")}`;
+  const monthLabel = viewedDate.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  const month = allTime ? "all" : monthKey;
+
+  const data = useFinanceData(member, month);
   const memberNames = ["All", ...data.members.map((m) => m.name)];
 
   function showToast(msg) {
@@ -55,7 +70,7 @@ export default function KutumbApp() {
   async function exportCSV() {
     try {
       const { api } = await import("./api.js");
-      const blob = await api.exportCsv(member);
+      const blob = await api.exportCsv({ member, month });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -108,31 +123,51 @@ export default function KutumbApp() {
             </div>
           </div>
 
-          {/* Family member selector */}
-          <div className="relative mt-3">
-            <button onClick={() => setMemberOpen((o) => !o)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold"
-              style={{ background: c.surfaceAlt, color: c.ink }}>
-              <User size={13} /> {member === "All" ? "Whole family" : member}
-              <ChevronDown size={13} style={{ transform: memberOpen ? "rotate(180deg)" : "none", transition: "0.2s" }} />
+          {/* Family member + month selectors */}
+          <div className="flex items-center gap-2 mt-3 flex-wrap">
+            <div className="relative">
+              <button onClick={() => setMemberOpen((o) => !o)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold"
+                style={{ background: c.surfaceAlt, color: c.ink }}>
+                <User size={13} /> {member === "All" ? "Whole family" : member}
+                <ChevronDown size={13} style={{ transform: memberOpen ? "rotate(180deg)" : "none", transition: "0.2s" }} />
+              </button>
+              {memberOpen && (
+                <div className="absolute left-0 mt-1.5 rounded-2xl overflow-hidden z-40" style={{ background: c.surface, boxShadow: c.shadow, border: `1px solid ${c.border}` }}>
+                  {memberNames.map((m) => (
+                    <button key={m} onClick={() => { setMember(m); setMemberOpen(false); }}
+                      className="block w-full text-left px-4 py-2 text-xs font-medium"
+                      style={{ color: m === member ? c.primary : c.ink, background: m === member ? c.primarySoft : "transparent" }}>
+                      {m === "All" ? "Whole family" : m}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-0.5 px-1 py-1 rounded-full" style={{ background: c.surfaceAlt, opacity: allTime ? 0.5 : 1 }}>
+              <button onClick={() => { setAllTime(false); setMonthOffset((o) => o - 1); }}
+                className="w-6 h-6 flex items-center justify-center rounded-full">
+                <ChevronLeft size={13} color={c.ink} />
+              </button>
+              <span className="px-1 text-xs font-semibold whitespace-nowrap" style={{ color: c.ink }}>{monthLabel}</span>
+              <button onClick={() => { setAllTime(false); setMonthOffset((o) => Math.min(0, o + 1)); }}
+                disabled={monthOffset >= 0} className="w-6 h-6 flex items-center justify-center rounded-full disabled:opacity-30">
+                <ChevronRight size={13} color={c.ink} />
+              </button>
+            </div>
+
+            <button onClick={() => setAllTime((a) => !a)}
+              className="px-3 py-1.5 rounded-full text-xs font-semibold"
+              style={{ background: allTime ? c.primary : c.surfaceAlt, color: allTime ? "#fff" : c.inkMuted }}>
+              All time
             </button>
-            {memberOpen && (
-              <div className="absolute left-0 mt-1.5 rounded-2xl overflow-hidden z-40" style={{ background: c.surface, boxShadow: c.shadow, border: `1px solid ${c.border}` }}>
-                {memberNames.map((m) => (
-                  <button key={m} onClick={() => { setMember(m); setMemberOpen(false); }}
-                    className="block w-full text-left px-4 py-2 text-xs font-medium"
-                    style={{ color: m === member ? c.primary : c.ink, background: m === member ? c.primarySoft : "transparent" }}>
-                    {m === "All" ? "Whole family" : m}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         </div>
 
         {/* ---------------- SCREENS ---------------- */}
         <div className="px-4 pb-28">
-          {tab === "home" && <HomeScreen c={c} data={data} setTab={setTab} />}
+          {tab === "home" && <HomeScreen c={c} data={data} setTab={setTab} periodLabel={allTime ? "All time" : monthLabel} />}
           {tab === "income" && <IncomeScreen c={c} incomes={data.incomes} totalIncome={data.summary?.totalIncome || 0} onDelete={handleDeleteIncome} />}
           {tab === "expenses" && (
             <ExpenseScreen c={c} expenses={data.expenses} filter={expenseCatFilter} setFilter={setExpenseCatFilter}

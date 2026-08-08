@@ -1,6 +1,6 @@
-import React from "react";
-import { Sun, Moon, Bell, Download, Wallet } from "lucide-react";
-import { Card, SectionTitle, SavingsDial, InsightCard } from "../components/ui.jsx";
+import React, { useState } from "react";
+import { Sun, Moon, Bell, Download, Wallet, UserPlus, X } from "lucide-react";
+import { Card, SectionTitle, InsightCard, SavingsDial } from "../components/ui.jsx";
 import { CAT_META, ACCOUNT_META, fmt } from "../theme.js";
 import { Sparkles } from "lucide-react";
 
@@ -11,6 +11,22 @@ export default function ReportsScreen({ c, dark, setDark, data, user, exportCSV 
   const top = [...pieData].sort((a, b) => b.value - a.value)[0];
   const dueSoonTotal = data.bills.reduce((sum, b) => sum + b.amount, 0);
   const initial = (user?.familyName || "F").trim().charAt(0).toUpperCase();
+
+  const [newMember, setNewMember] = useState("");
+  const [addingMember, setAddingMember] = useState(false);
+
+  async function handleAddMember(e) {
+    e.preventDefault();
+    const name = newMember.trim();
+    if (!name) return;
+    setAddingMember(true);
+    try {
+      await data.addMember(name);
+      setNewMember("");
+    } finally {
+      setAddingMember(false);
+    }
+  }
 
   return (
     <div>
@@ -30,6 +46,35 @@ export default function ReportsScreen({ c, dark, setDark, data, user, exportCSV 
             {dark ? <Sun size={15} color={c.accent} /> : <Moon size={15} color={c.inkMuted} />}
           </button>
         </div>
+      </Card>
+
+      {/* Family members */}
+      <SectionTitle c={c}>Family members</SectionTitle>
+      <Card c={c} className="mb-4">
+        {data.members.length === 0 && (
+          <p className="text-xs pb-3" style={{ color: c.inkMuted }}>
+            No family members added yet — add everyone below so income, expenses and investments can be tagged to the right person.
+          </p>
+        )}
+        <div className="flex flex-col gap-2 mb-3">
+          {data.members.map((m, i) => (
+            <div key={m.id} className="flex items-center justify-between py-1.5" style={{ borderTop: i > 0 ? `1px solid ${c.border}` : "none" }}>
+              <span className="text-xs font-semibold" style={{ color: c.ink }}>{m.name}</span>
+              <button onClick={() => data.deleteMember(m.id)} title="Remove member">
+                <X size={14} color={c.inkMuted} />
+              </button>
+            </div>
+          ))}
+        </div>
+        <form onSubmit={handleAddMember} className="flex gap-2">
+          <input value={newMember} onChange={(e) => setNewMember(e.target.value)} placeholder="e.g. Priya"
+            className="flex-1 px-3 py-2 rounded-xl text-xs font-semibold outline-none" style={{ background: c.surfaceAlt, color: c.ink }} />
+          <button type="submit" disabled={addingMember || !newMember.trim()}
+            className="px-3 py-2 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 disabled:opacity-60"
+            style={{ background: c.primary }}>
+            <UserPlus size={13} /> Add
+          </button>
+        </form>
       </Card>
 
       {/* Insights */}

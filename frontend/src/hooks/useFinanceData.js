@@ -5,7 +5,8 @@ import { api } from "../api.js";
 // and exposes mutation helpers that write through the backend and refresh
 // local state, mirroring the shape the original mockup used for its local
 // (in-memory) state so the screens barely had to change.
-export function useFinanceData(member) {
+// `month` is a "YYYY-MM" string (or "all" / undefined for all-time).
+export function useFinanceData(member, month) {
   const [members, setMembers] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [incomes, setIncomes] = useState([]);
@@ -17,12 +18,14 @@ export function useFinanceData(member) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const filters = { member, month };
+
   const refresh = useCallback(async () => {
     try {
       setError(null);
       const [m, a, i, e, inv, l, b, s] = await Promise.all([
-        api.members(), api.accounts(), api.incomes(), api.expenses(),
-        api.investments(), api.loans(), api.bills(), api.summary(member),
+        api.members(), api.accounts(), api.incomes(filters), api.expenses(filters),
+        api.investments(filters), api.loans(), api.bills(), api.summary(filters),
       ]);
       setMembers(m.members);
       setAccounts(a.accounts);
@@ -37,7 +40,7 @@ export function useFinanceData(member) {
     } finally {
       setLoading(false);
     }
-  }, [member]);
+  }, [member, month]);
 
   useEffect(() => {
     setLoading(true);
@@ -64,10 +67,19 @@ export function useFinanceData(member) {
     await api.deleteExpense(id);
     await refresh();
   }
+  async function addMember(name) {
+    await api.addMember(name);
+    await refresh();
+  }
+  async function deleteMember(id) {
+    await api.deleteMember(id);
+    await refresh();
+  }
 
   return {
     members, accounts, incomes, expenses, investments, loans, bills, summary,
     loading, error, refresh,
     addIncome, addExpense, addInvestment, deleteIncome, deleteExpense,
+    addMember, deleteMember,
   };
 }

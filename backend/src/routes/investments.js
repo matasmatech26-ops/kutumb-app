@@ -19,8 +19,11 @@ function serialize(inv, memberName) {
 }
 
 router.get("/", async (req, res) => {
+  const { member } = req.query;
+  const memberFilter = member && member !== "All" ? { member: { name: member } } : {};
+
   const rows = await prisma.investment.findMany({
-    where: { userId: req.userId },
+    where: { userId: req.userId, ...memberFilter },
     include: { member: true },
     orderBy: { date: "desc" },
   });
