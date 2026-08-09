@@ -66,6 +66,9 @@ export default function KutumbApp() {
   async function handleDeleteExpense(id) {
     await data.deleteExpense(id);
   }
+  async function handleDeleteInvestment(id) {
+    await data.deleteInvestment(id);
+  }
 
   async function exportCSV() {
     try {
@@ -176,7 +179,7 @@ export default function KutumbApp() {
           {tab === "invest" && (
             <InvestScreen c={c} investments={data.investments}
               totalInvested={data.investments.reduce((s, x) => s + x.invested, 0)}
-              totalCurrent={data.summary?.totalCurrent || 0} />
+              totalCurrent={data.summary?.totalCurrent || 0} onDelete={handleDeleteInvestment} />
           )}
           {tab === "reports" && (
             <ReportsScreen c={c} dark={dark} setDark={setDark} data={data} user={user} exportCSV={exportCSV} />

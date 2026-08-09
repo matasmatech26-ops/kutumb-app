@@ -1,9 +1,9 @@
 import React from "react";
-import { ArrowUpRight, ArrowDownRight, TrendingUp } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, TrendingUp, Trash2 } from "lucide-react";
 import { Card, SectionTitle, EmptyState } from "../components/ui.jsx";
 import { INVEST_META, fmt } from "../theme.js";
 
-export default function InvestScreen({ c, investments, totalInvested, totalCurrent }) {
+export default function InvestScreen({ c, investments, totalInvested, totalCurrent, onDelete }) {
   const gain = totalCurrent - totalInvested;
   const gainPct = totalInvested > 0 ? (gain / totalInvested) * 100 : 0;
   const byType = {};
@@ -59,7 +59,12 @@ export default function InvestScreen({ c, investments, totalInvested, totalCurre
                 {d.items.map((inv) => (
                   <div key={inv.id} className="flex items-center justify-between text-[11px] pt-2" style={{ borderTop: `1px dashed ${c.border}` }}>
                     <span style={{ color: c.inkMuted }}>{inv.name}</span>
-                    <span className="font-semibold" style={{ color: c.ink }}>{fmt(inv.current)}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold" style={{ color: c.ink }}>{fmt(inv.current)}</span>
+                      <button onClick={() => onDelete(inv.id)} title="Remove holding">
+                        <Trash2 size={12} color={c.inkMuted} />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

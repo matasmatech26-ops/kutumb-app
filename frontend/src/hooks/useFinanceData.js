@@ -67,6 +67,10 @@ export function useFinanceData(member, month) {
     await api.deleteExpense(id);
     await refresh();
   }
+  async function deleteInvestment(id) {
+    await api.deleteInvestment(id);
+    await refresh();
+  }
   async function addMember(name) {
     await api.addMember(name);
     await refresh();
@@ -79,7 +83,7 @@ export function useFinanceData(member, month) {
   return {
     members, accounts, incomes, expenses, investments, loans, bills, summary,
     loading, error, refresh,
-    addIncome, addExpense, addInvestment, deleteIncome, deleteExpense,
+    addIncome, addExpense, addInvestment, deleteIncome, deleteExpense, deleteInvestment,
     addMember, deleteMember,
   };
 }
