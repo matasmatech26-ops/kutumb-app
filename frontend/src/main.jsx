@@ -11,3 +11,13 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     </AuthProvider>
   </React.StrictMode>
 );
+
+// Register the PWA service worker (app-shell caching + Android install
+// prompt eligibility). Safe no-op on browsers without support.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {
+      // Non-fatal: app still works, just without offline shell caching.
+    });
+  });
+}
