@@ -7,7 +7,7 @@ function todayISO() {
 }
 
 export default function AddSheet({ c, onClose, member, memberOptions, accounts, addExpense, addIncome, addInvestment }) {
-  const [type, setType] = useState("expense");
+  const [type, setType] = useState("income");
   const [category, setCategory] = useState("Groceries");
   const [source, setSource] = useState("Salary");
   const [invType, setInvType] = useState("SIP");
@@ -42,7 +42,7 @@ export default function AddSheet({ c, onClose, member, memberOptions, accounts, 
         </div>
 
         <div className="flex gap-2 mb-4">
-          {["expense", "income", "investment"].map((t) => (
+          {["income", "expense", "investment"].map((t) => (
             <button key={t} onClick={() => setType(t)}
               className="flex-1 py-2 rounded-xl text-xs font-bold capitalize"
               style={{ background: type === t ? c.primary : c.surfaceAlt, color: type === t ? "#fff" : c.inkMuted }}>
